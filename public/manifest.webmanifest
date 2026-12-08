@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Gestión MC28",
+  "short_name": "MC28",
+  "description": "Plataforma de gestión territorial MC28.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8FAFC",
+  "theme_color": "#003D80",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
