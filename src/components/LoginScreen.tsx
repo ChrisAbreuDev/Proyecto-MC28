@@ -1,23 +1,32 @@
 import React, { useState } from 'react';
-import { KeyRound, Lock, User, AlertCircle } from 'lucide-react';
+import { KeyRound, Lock, User, AlertCircle, LoaderCircle } from 'lucide-react';
 
 interface LoginScreenProps {
-  onLogin: (username: string, password: string) => boolean;
+  onLogin: (username: string, password: string) => Promise<boolean> | boolean;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = onLogin(username, password);
-    if (!ok) {
+    if (loading) return;
+    setLoading(true);
+    setError(false);
+    try {
+      const ok = await onLogin(username, password);
+      if (!ok) {
+        setError(true);
+        setPassword('');
+      }
+    } catch {
       setError(true);
       setPassword('');
-    } else {
-      setError(false);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -47,14 +56,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                 id="username"
                 type="text"
                 value={username}
-                onChange={(e) => {
-                  setUsername(e.target.value);
-                  if (error) setError(false);
-                }}
+                onChange={(e) => { setUsername(e.target.value); setError(false); }}
                 placeholder="Usuario o cédula"
-                autoComplete="off"
+                autoComplete="username"
                 required
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0056B3]/20 focus:border-[#0056B3] transition-colors"
+                disabled={loading}
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0056B3]/20 focus:border-[#0056B3] transition-colors disabled:bg-slate-100"
               />
             </div>
           </div>
@@ -69,13 +76,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                 id="password"
                 type="password"
                 value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (error) setError(false);
-                }}
+                onChange={(e) => { setPassword(e.target.value); setError(false); }}
                 placeholder="••••••••"
+                autoComplete="current-password"
                 required
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0056B3]/20 focus:border-[#0056B3] transition-colors"
+                disabled={loading}
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0056B3]/20 focus:border-[#0056B3] transition-colors disabled:bg-slate-100"
               />
             </div>
           </div>
@@ -83,15 +89,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
           {error && (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm font-medium">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>Credenciales incorrectas o usuario no encontrado.</span>
+              <span>Credenciales incorrectas o no fue posible conectar. Verifica los datos e inténtalo de nuevo.</span>
             </div>
           )}
 
           <button
             type="submit"
-            className="w-full py-2.5 px-4 bg-[#0056B3] hover:bg-[#003D80] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0056B3] focus-visible:ring-offset-2"
+            disabled={loading}
+            className="w-full py-2.5 px-4 bg-[#0056B3] hover:bg-[#003D80] disabled:opacity-70 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0056B3] focus-visible:ring-offset-2 flex items-center justify-center gap-2"
           >
-            Iniciar Sesión
+            {loading && <LoaderCircle className="w-4 h-4 animate-spin" />}
+            {loading ? 'Verificando...' : 'Iniciar Sesión'}
           </button>
         </form>
       </div>
