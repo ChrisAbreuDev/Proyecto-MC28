@@ -1,0 +1,6 @@
+{
+  "name": "Gestión Política - Mayrenis Corniel 2028",
+  "description": "Plataforma de control territorial, gestión de dirigentes y registro de simpatizantes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
