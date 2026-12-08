@@ -359,6 +359,13 @@ export default function App() {
 
   const loggedInUserRecord = dirigentes.find((dirigente) => dirigente.id === currentProfile.id) ?? null;
   const mySimpatizantes = simpatizantesByDirigente[currentProfile.id] || [];
+  const allSimpatizantesForExport = Object.entries(simpatizantesByDirigente).flatMap(([dirigenteId, records]) =>
+    records.map((record) => ({
+      ...record,
+      dirigenteNombre: dirigentes.find((dirigente) => dirigente.id === dirigenteId)?.nombre
+        ?? (currentProfile.id === dirigenteId ? currentProfile.nombre : '—'),
+    }))
+  );
   const headerRoleTitle = userRole === 'admin'
     ? `Administradora: ${currentProfile.nombre}`
     : `Dirigente: ${currentProfile.nombre}`;
@@ -413,6 +420,7 @@ export default function App() {
                 userRole={userRole}
                 dirigentes={dirigentes}
                 mySimpatizantes={mySimpatizantes}
+                allSimpatizantes={allSimpatizantesForExport}
                 onCreateNew={handleOpenCreateModal}
                 onViewDirigente={setViewingDirigente}
                 onEditDirigente={(item) => { setEditingItem(item); setRegistroError(null); setRegistroOpen(true); }}
