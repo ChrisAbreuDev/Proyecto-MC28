@@ -1,12 +1,14 @@
 import React, { useRef, useState } from 'react';
-import { Eye, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import { Download, Eye, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
 import { Dirigente, Municipio, Simpatizante, UserRole } from '../types/campaign';
+import { exportRosterPdf } from '../lib/pdfExport';
 import { MUNICIPIOS } from '../data/initialData';
 
 interface DirigentesViewProps {
   userRole: UserRole;
   dirigentes: Dirigente[];
   mySimpatizantes: Simpatizante[];
+  allSimpatizantes: (Simpatizante & { dirigenteNombre: string })[];
   onCreateNew: () => void;
   onViewDirigente: (dirigente: Dirigente) => void;
   onEditDirigente: (dirigente: Dirigente) => void;
@@ -21,6 +23,7 @@ export const DirigentesView: React.FC<DirigentesViewProps> = ({
   userRole,
   dirigentes,
   mySimpatizantes,
+  allSimpatizantes,
   onCreateNew,
   onViewDirigente,
   onEditDirigente,
@@ -81,6 +84,16 @@ export const DirigentesView: React.FC<DirigentesViewProps> = ({
       const matchesMunicipio = municipioFilter === 'TODOS' || d.municipio === municipioFilter;
       return matchesQuery && matchesMunicipio;
     });
+    const filteredAllSimpatizantes = allSimpatizantes.filter((s) => {
+      const matchesQuery = !query ||
+        s.nombre.toLowerCase().includes(query) ||
+        s.cedula.toLowerCase().includes(query) ||
+        s.municipio.toLowerCase().includes(query) ||
+        s.comunidad.toLowerCase().includes(query) ||
+        s.dirigenteNombre.toLowerCase().includes(query);
+      const matchesMunicipio = municipioFilter === 'TODOS' || s.municipio === municipioFilter;
+      return matchesQuery && matchesMunicipio;
+    });
 
     return (
       <div className="space-y-5">
@@ -90,6 +103,14 @@ export const DirigentesView: React.FC<DirigentesViewProps> = ({
             <p className="text-sm text-slate-500">
               Administra los usuarios de la plataforma, sus permisos y sus simpatizantes.
             </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => exportRosterPdf('Padrón de dirigentes', 'Listado según los filtros aplicados', ['Nombre completo', 'Rol', 'Cédula', 'Teléfono', 'Municipio', 'Comunidad', 'Simpatizantes'], filteredDirigentes.map((d) => [d.nombre, d.rol === 'admin' ? 'Administrador' : 'Dirigente', d.cedula, d.telefono, d.municipio, d.comunidad, String(d.simpatizantesCount)]))} className="inline-flex items-center gap-2 px-3 py-2.5 border border-[#0056B3] text-[#0056B3] hover:bg-blue-50 text-sm font-semibold rounded-lg cursor-pointer">
+              <Download className="w-4 h-4" /> PDF dirigentes ({filteredDirigentes.length})
+            </button>
+            <button type="button" onClick={() => exportRosterPdf('Padrón de simpatizantes', 'Listado según los filtros aplicados', ['Nombre completo', 'Cédula', 'Teléfono', 'Municipio', 'Comunidad', 'Dirigente responsable'], filteredAllSimpatizantes.map((s) => [s.nombre, s.cedula, s.telefono, s.municipio, s.comunidad, s.dirigenteNombre]))} className="inline-flex items-center gap-2 px-3 py-2.5 border border-[#0056B3] text-[#0056B3] hover:bg-blue-50 text-sm font-semibold rounded-lg cursor-pointer">
+              <Download className="w-4 h-4" /> PDF simpatizantes ({filteredAllSimpatizantes.length})
+            </button>
           </div>
           <button
             type="button"
@@ -275,6 +296,10 @@ export const DirigentesView: React.FC<DirigentesViewProps> = ({
             </span>
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => exportRosterPdf('Padrón de mis simpatizantes', 'Listado personal según los filtros aplicados', ['Nombre completo', 'Cédula', 'Teléfono', 'Municipio', 'Comunidad', 'Fecha de registro'], filteredSimpatizantes.map((s) => [s.nombre, s.cedula, s.telefono, s.municipio, s.comunidad, s.fecha || '—']))} className="inline-flex items-center gap-2 px-3 py-2.5 border border-[#0056B3] text-[#0056B3] hover:bg-blue-50 text-sm font-semibold rounded-lg cursor-pointer">
+            <Download className="w-4 h-4" /> Exportar PDF ({filteredSimpatizantes.length})
+          </button>
         <button
           type="button"
           onClick={onCreateNew}
@@ -283,6 +308,7 @@ export const DirigentesView: React.FC<DirigentesViewProps> = ({
           <Plus className="w-4 h-4" />
           <span>Nuevo Simpatizante</span>
         </button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
