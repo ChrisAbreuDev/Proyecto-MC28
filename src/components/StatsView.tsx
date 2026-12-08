@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Filter, MapPin, RotateCcw, Users, UserCheck } from 'lucide-react';
+import { ChevronRight, Download, FileSpreadsheet, Filter, MapPin, RotateCcw, Users, UserCheck } from 'lucide-react';
 import { Dirigente, Municipio, Simpatizante } from '../types/campaign';
 import { COMUNIDADES_DATA, MUNICIPIOS } from '../data/initialData';
 import { MonthlyGrowthChart, SimpatizantesDonutChart } from './Charts';
+import { exportRosterPdf } from '../lib/pdfExport';
 
 type TerritorialRecordFilter = 'todo' | 'dirigentes' | 'simpatizantes';
 
@@ -115,6 +116,57 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
   const hasActiveFilter = Boolean(selectedMunicipio || selectedComunidad || filterType !== 'todo');
 
+  const exportRows = useMemo(() => [
+    ...filteredDirigentes.map((d) => [
+      d.cedula, d.nombre, d.telefono || '—', d.municipio, d.comunidad || '—',
+      d.rol === 'admin' ? 'Administrador' : 'Dirigente', '—',
+    ]),
+    ...filteredSimpatizantes.map((s) => [
+      s.cedula, s.nombre, s.telefono || '—', s.municipio, s.comunidad || '—',
+      'Simpatizante', s.fecha || '—',
+    ]),
+  ], [filteredDirigentes, filteredSimpatizantes]);
+
+  const exportHeaders = ['Cédula', 'Nombre completo', 'Teléfono', 'Municipio', 'Comunidad', 'Tipo de registro', 'Fecha de registro'];
+  const filterDescription = [
+    selectedMunicipio || 'Todos los municipios',
+    selectedComunidad || 'Todas las comunidades',
+    filterType === 'todo' ? 'Dirigentes y simpatizantes' : filterType === 'dirigentes' ? 'Solo dirigentes' : 'Solo simpatizantes',
+  ].join(' · ');
+
+  const handleExportPdf = () => {
+    if (!exportRows.length) {
+      window.alert('No hay registros para exportar con los filtros seleccionados.');
+      return;
+    }
+    exportRosterPdf('Registros por filtro territorial', filterDescription, exportHeaders, exportRows);
+  };
+
+  const handleExportCsv = () => {
+    if (!exportRows.length) {
+      window.alert('No hay registros para exportar con los filtros seleccionados.');
+      return;
+    }
+    const escapeCsv = (value: unknown) => {
+      const text = String(value ?? '');
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const csv = '\\uFEFF' + [exportHeaders, ...exportRows]
+      .map((row) => row.map(escapeCsv).join(';'))
+      .join('\\r\\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const filename = ['MC28', selectedMunicipio || 'todos-los-municipios', selectedComunidad || 'todas-las-comunidades', filterType]
+      .join('-').toLowerCase().replace(/[^a-z0-9áéíóúñ-]+/gi, '-');
+    link.href = url;
+    link.download = filename + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -143,16 +195,38 @@ export const StatsView: React.FC<StatsViewProps> = ({
             </div>
           </div>
 
-          {hasActiveFilter && (
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <button
               type="button"
-              onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+              onClick={handleExportPdf}
+              disabled={exportRows.length === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0056B3] hover:bg-[#00458f] disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
+              title="Exportar los registros filtrados a PDF"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Limpiar filtro</span>
+              <Download className="w-3.5 h-3.5" />
+              PDF
             </button>
-          )}
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={exportRows.length === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0056B3] bg-[#0056B3]/10 hover:bg-[#0056B3]/15 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
+              title="Descargar los registros filtrados en formato CSV compatible con Excel"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              Excel / CSV
+            </button>
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Limpiar filtro</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Flow Selectors */}
