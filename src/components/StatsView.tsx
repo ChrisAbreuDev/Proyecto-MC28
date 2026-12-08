@@ -151,9 +151,9 @@ export const StatsView: React.FC<StatsViewProps> = ({
       const text = String(value ?? '');
       return '"' + text.replace(/"/g, '""') + '"';
     };
-    const csv = '\\uFEFF' + [exportHeaders, ...exportRows]
+    const csv = '\uFEFF' + [exportHeaders, ...exportRows]
       .map((row) => row.map(escapeCsv).join(';'))
-      .join('\\r\\n');
+      .join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -164,7 +164,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
