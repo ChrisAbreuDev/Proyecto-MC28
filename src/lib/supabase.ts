@@ -1,15 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+// La URL y la publishable key son datos públicos del cliente Supabase.
+// La secret key NUNCA debe colocarse en este archivo ni en el navegador.
+const supabaseUrl =
+  import.meta.env.VITE_SUPABASE_URL || 'https://olayccmaabrcfyaupnga.supabase.co';
+const supabasePublishableKey =
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  'sb_publishable_1g-S2I9mqkCqGCm3zc9_ww_VK0l1kAS';
 
-if (!supabaseUrl || !supabasePublishableKey) {
-  throw new Error(
-    'Faltan VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY en las variables de entorno.'
-  );
-}
-
-// This client uses only the publishable key. Never expose the Supabase secret key here.
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {
     persistSession: true,
